@@ -32,10 +32,7 @@
         orgFormatting = flake-lib.lib.mkFormatting {
           inherit self system;
         };
-        jdk = flake-lib.lib.warnIfNewerMajor {
-          inherit pkgs;
-          name = "jdk25_headless";
-        };
+        jdk = pkgs.jdk25_headless;
 
         src = pkgs.fetchurl {
           hash = pin.hash or "";

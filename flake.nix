@@ -32,41 +32,41 @@
         orgFormatting = flake-lib.lib.mkFormatting {
           inherit self system;
         };
-        jdk = pkgs.jdk25_headless;
-
-        src = pkgs.fetchurl {
-          hash = pin.hash or "";
-          url = "https://github.com/${source.owner}/${source.repo}/releases/download/v${version}/Suwayomi-Server-v${version}.jar";
-        };
-
-        suwayomi-server = pkgs.stdenvNoCC.mkDerivation {
-          inherit src version;
-          buildPhase = ''
-            runHook preBuild
-
-            makeWrapper ${jdk}/bin/java $out/bin/tachidesk-server \
-              --add-flags "-Dsuwayomi.tachidesk.config.server.initialOpenInBrowserEnabled=false -jar $src"
-
-            runHook postBuild
-          '';
-          dontUnpack = true;
-          meta = {
-            description = "Free and open source manga reader server that runs extensions built for Mihon (Tachiyomi)";
-            homepage = "https://github.com/Suwayomi/Suwayomi-Server";
-            license = pkgs.lib.licenses.mpl20;
-            mainProgram = "tachidesk-server";
-            platforms = jdk.meta.platforms;
-          };
-          nativeBuildInputs = [ pkgs.makeWrapper ];
-          pname = "suwayomi-server";
-        };
       in
       {
         checks.formatting = orgFormatting.check;
         formatter = orgFormatting.formatter;
-        packages = {
-          inherit suwayomi-server;
+        packages = rec {
           default = suwayomi-server;
+          suwayomi-server =
+            let
+              jdk = pkgs.jdk25_headless;
+            in
+            pkgs.stdenvNoCC.mkDerivation {
+              inherit version;
+              buildPhase = ''
+                runHook preBuild
+
+                makeWrapper ${pkgs.lib.getExe' jdk "java"} $out/bin/tachidesk-server \
+                  --add-flags "-Dsuwayomi.tachidesk.config.server.initialOpenInBrowserEnabled=false -jar $src"
+
+                runHook postBuild
+              '';
+              dontUnpack = true;
+              meta = {
+                description = "Free and open source manga reader server that runs extensions built for Mihon (Tachiyomi)";
+                homepage = "https://github.com/Suwayomi/Suwayomi-Server";
+                license = pkgs.lib.licenses.mpl20;
+                mainProgram = "tachidesk-server";
+                platforms = jdk.meta.platforms;
+              };
+              nativeBuildInputs = [ pkgs.makeWrapper ];
+              pname = "suwayomi-server";
+              src = pkgs.fetchurl {
+                hash = pin.hash or "";
+                url = "https://github.com/${source.owner}/${source.repo}/releases/download/v${version}/Suwayomi-Server-v${version}.jar";
+              };
+            };
           update-branches = flake-lib.lib.mkUpdateBranches {
             inherit pkgs source;
             minimumTrackingVersion = "2.2.2100";
